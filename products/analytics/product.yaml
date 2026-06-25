@@ -1,0 +1,11 @@
+key: analytics
+name: Analytics
+description: Event trends and product usage analysis.
+nav:
+  label: Analytics
+  path: /analytics
+backend:
+  router: products.analytics.routes:router
+frontend:
+  entry: apps/web/src/products/analytics
+status: active

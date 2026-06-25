@@ -1,0 +1,11 @@
+key: feature_flags
+name: Feature Flags
+description: Configure and evaluate feature flags.
+nav:
+  label: Feature Flags
+  path: /feature_flags
+backend:
+  router: products.feature_flags.routes:router
+frontend:
+  entry: apps/web/src/products/feature_flags
+status: placeholder

@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PostHog Learning 06: Feature Flags</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f4ee;
+      --paper: #fffdf8;
+      --ink: #24211d;
+      --muted: #6f675e;
+      --line: #ded5c9;
+      --accent: #0f766e;
+      --code-bg: #efe9df;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      font-size: 18px;
+      line-height: 1.68;
+    }
+    .page {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 22px 80px;
+    }
+    header {
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 28px;
+      padding-bottom: 24px;
+    }
+    .eyebrow {
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 0;
+      margin: 0 0 8px;
+    }
+    h1, h2, h3 {
+      line-height: 1.24;
+      letter-spacing: 0;
+    }
+    h1 {
+      font-size: 2.2rem;
+      margin: 0 0 12px;
+    }
+    h2 {
+      border-top: 1px solid var(--line);
+      font-size: 1.55rem;
+      margin-top: 42px;
+      padding-top: 26px;
+    }
+    h3 {
+      font-size: 1.2rem;
+      margin-top: 28px;
+    }
+    p, li {
+      color: var(--ink);
+    }
+    .intro {
+      color: var(--muted);
+      max-width: 760px;
+    }
+    .callout {
+      background: #e8f4f1;
+      border: 1px solid #b7d8d0;
+      border-radius: 8px;
+      color: #17443d;
+      margin: 20px 0 0;
+      padding: 14px 16px;
+    }
+    nav {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin: 24px 0 34px;
+      padding: 18px 20px;
+    }
+    nav h2 {
+      border: 0;
+      font-size: 1.1rem;
+      margin: 0 0 10px;
+      padding: 0;
+    }
+    nav ul {
+      columns: 2;
+      margin: 0;
+      padding-left: 20px;
+    }
+    nav li {
+      break-inside: avoid;
+      margin: 4px 0;
+    }
+    nav .level-1 {
+      font-weight: 700;
+    }
+    nav .level-2 {
+      color: var(--muted);
+    }
+    .chapter {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin: 24px 0;
+      padding: 28px;
+    }
+    .chapter h1:first-child {
+      margin-top: 0;
+    }
+    a {
+      color: var(--accent);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+    code {
+      background: var(--code-bg);
+      border-radius: 5px;
+      font-size: 0.92em;
+      padding: 0.12em 0.32em;
+    }
+    pre {
+      background: #24211d;
+      border-radius: 8px;
+      color: #fff8eb;
+      overflow-x: auto;
+      padding: 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      border-collapse: collapse;
+      min-width: 720px;
+      width: 100%;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #eee6db;
+    }
+    .task input {
+      transform: scale(1.1);
+      margin-right: 8px;
+    }
+    @media (max-width: 700px) {
+      body { font-size: 17px; }
+      .page { padding: 20px 14px 64px; }
+      .chapter { padding: 20px 16px; }
+      nav ul { columns: 1; }
+      h1 { font-size: 1.8rem; }
+      h2 { font-size: 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">PostHog Design Investigation</p>
+      <h1>PostHog Learning 06: Feature Flags</h1>
+      <p class="intro">Feature Flags 深读单页版。每节先读说明，再打开对应源码验证路径。</p>
+      <p class="callout">06 的定位是第一轮源码深读：目标不是记住所有实现，而是读通 Feature Flags 的 frontend entry、backend API、model/cache/local evaluation 闭环。</p>
+    </header>
+    <nav>
+      <h2>目录</h2>
+      <ul>
+        <li class="level-1"><a href="#README-06-feature-flags">06. Feature Flags</a></li><li class="level-2"><a href="#README-学习顺序">学习顺序</a></li><li class="level-2"><a href="#README-源码目录">源码目录</a></li><li class="level-2"><a href="#README-本主题最终要回答的问题">本主题最终要回答的问题</a></li><li class="level-1"><a href="#01-01-product-boundary">01. Product Boundary</a></li><li class="level-2"><a href="#01-先运行">先运行</a></li><li class="level-2"><a href="#01-观察点">观察点</a></li><li class="level-2"><a href="#01-关键结论">关键结论</a></li><li class="level-1"><a href="#02-02-frontend-entry">02. Frontend Entry</a></li><li class="level-2"><a href="#02-重要观察">重要观察</a></li><li class="level-2"><a href="#02-追踪命令">追踪命令</a></li><li class="level-2"><a href="#02-你要回答">你要回答</a></li><li class="level-1"><a href="#03-03-backend-api">03. Backend API</a></li><li class="level-2"><a href="#03-django-app">Django app</a></li><li class="level-2"><a href="#03-api-routes">API routes</a></li><li class="level-2"><a href="#03-厚-api-层">厚 API 层</a></li><li class="level-2"><a href="#03-关键结论">关键结论</a></li><li class="level-1"><a href="#04-04-model-and-cache">04. Model And Cache</a></li><li class="level-2"><a href="#04-核心字段">核心字段</a></li><li class="level-2"><a href="#04-模型侧-redis-cache">模型侧 Redis cache</a></li><li class="level-2"><a href="#04-feature-flags-service-cache">feature-flags service cache</a></li><li class="level-2"><a href="#04-变更传播">变更传播</a></li><li class="level-2"><a href="#04-关键结论">关键结论</a></li><li class="level-1"><a href="#05-05-local-evaluation">05. Local Evaluation</a></li><li class="level-2"><a href="#05-先定位函数">先定位函数</a></li><li class="level-2"><a href="#05-关键函数">关键函数</a></li><li class="level-2"><a href="#05-数据路径">数据路径</a></li><li class="level-2"><a href="#05-关键结论">关键结论</a></li><li class="level-1"><a href="#06-06-tests-and-exercises">06. Tests And Exercises</a></li><li class="level-2"><a href="#06-测试入口">测试入口</a></li><li class="level-2"><a href="#06-推荐先读">推荐先读</a></li><li class="level-2"><a href="#06-搜具体场景">搜具体场景</a></li><li class="level-2"><a href="#06-练习-1-画-api-路径">练习 1：画 API 路径</a></li><li class="level-2"><a href="#06-练习-2-画缓存路径">练习 2：画缓存路径</a></li><li class="level-2"><a href="#06-练习-3-判断迁移状态">练习 3：判断迁移状态</a></li><li class="level-2"><a href="#06-完成标准">完成标准</a></li>
+      </ul>
+    </nav>
+    <section class="chapter" data-source="README.md"><h1 id="README-06-feature-flags">06. Feature Flags</h1>
+<p>这个目录把 Feature Flags 深读拆成更适合学习的短章节。建议每次只读一节，然后打开对应源码验证。</p>
+<h2 id="README-学习顺序">学习顺序</h2>
+<ul>
+<li><a href="01-product-boundary.md">01-product-boundary.md</a>  </li>
+</ul>
+<p>看 Feature Flags 在 <code>products/</code> 里的产品边界。</p>
+<ul>
+<li><a href="02-frontend-entry.md">02-frontend-entry.md</a>  </li>
+</ul>
+<p>看 <code>manifest.tsx</code>、URL helper、route 和旧前端 scene 的关系。</p>
+<ul>
+<li><a href="03-backend-api.md">03-backend-api.md</a>  </li>
+</ul>
+<p>看 Django app、<code>routes.py</code>、<code>FeatureFlagViewSet</code>。</p>
+<ul>
+<li><a href="04-model-and-cache.md">04-model-and-cache.md</a>  </li>
+</ul>
+<p>看 <code>FeatureFlag</code> model、Redis cache、flags service cache。</p>
+<ul>
+<li><a href="05-local-evaluation.md">05-local-evaluation.md</a>  </li>
+</ul>
+<p>看 SDK local evaluation 为什么需要独立数据投影。</p>
+<ul>
+<li><a href="06-tests-and-exercises.md">06-tests-and-exercises.md</a>  </li>
+</ul>
+<p>用测试和练习确认自己真的读懂。</p>
+<h2 id="README-源码目录">源码目录</h2>
+<pre><code>/tmp/posthog-source/products/feature_flags</code></pre>
+<h2 id="README-本主题最终要回答的问题">本主题最终要回答的问题</h2>
+<ul>
+<li>Feature Flags 的前端入口在哪里？</li>
+<li>后端 API 是怎么注册到 PostHog 主路由里的？</li>
+<li><code>FeatureFlag</code> 的核心数据结构是什么？</li>
+<li>flag 更新后，缓存和 SDK local evaluation 如何刷新？</li>
+<li>这个产品哪些地方已经符合 product slice，哪些地方还在迁移中？</li>
+</ul></section><section class="chapter" data-source="01-product-boundary.md"><h1 id="01-01-product-boundary">01. Product Boundary</h1>
+<p>Feature Flags 是一个已经迁入 <code>products/</code> 的 product vertical slice。</p>
+<pre><code>products/feature_flags/
+  manifest.tsx
+  package.json
+  product.yaml
+  backend/
+  frontend/
+  mcp/
+  skills/</code></pre>
+<p>这说明 PostHog 的产品边界不是只围绕 Django app，而是围绕“这个产品拥有的一切”：后端、前端、MCP tools、agent skills、包配置和产品 manifest。</p>
+<h2 id="01-先运行">先运行</h2>
+<pre><code>cd /tmp/posthog-source
+find products/feature_flags -maxdepth 3 -type f | sort | head -120</code></pre>
+<h2 id="01-观察点">观察点</h2>
+<ul>
+<li><code>backend/</code> 是真实 Django app。</li>
+<li><code>frontend/</code> 目前主要放 feature flag templates，不是全部 Feature Flags UI。</li>
+<li><code>mcp/</code> 说明这个产品还给 AI/MCP 场景暴露工具界面。</li>
+<li><code>skills/</code> 说明产品知识也被组织到产品目录下。</li>
+</ul>
+<h2 id="01-关键结论">关键结论</h2>
+<p>PostHog 的 product slice 是 ownership boundary，不只是代码分层。一个产品能拥有运行时代码、前端入口、开发工具、AI tool、技能文档等。</p></section><section class="chapter" data-source="02-frontend-entry.md"><h1 id="02-02-frontend-entry">02. Frontend Entry</h1>
+<p>先读：</p>
+<pre><code>cd /tmp/posthog-source
+sed -n &#x27;1,220p&#x27; products/feature_flags/manifest.tsx</code></pre>
+<p><code>manifest.tsx</code> 里有四类入口：</p>
+<pre><code>scenes:
+  FeatureFlagTemplates
+
+routes:
+  /feature_flags/templates
+
+urls:
+  featureFlag(id)
+  featureFlags(tab)
+  featureFlagTemplates()
+  featureFlagNew(...)
+
+treeItemsProducts:
+  Feature flags</code></pre>
+<h2 id="02-重要观察">重要观察</h2>
+<p><code>manifest.tsx</code> 并不等于完整 UI。Feature Flags 的 templates 页面在 <code>products/feature_flags/frontend/</code>，但主要 Feature Flags 页面仍然通过 legacy scene key 指向旧前端：</p>
+<pre><code>sceneKey: FeatureFlags
+sceneKeys: FeatureFlags, FeatureFlag</code></pre>
+<p>这说明 PostHog 在迁移中允许新 product manifest 和旧 <code>frontend/src</code> scene 共存。</p>
+<h2 id="02-追踪命令">追踪命令</h2>
+<pre><code>rg &quot;FeatureFlags|FeatureFlag|featureFlagNew|/feature_flags/new&quot; products/feature_flags frontend/src -n</code></pre>
+<h2 id="02-你要回答">你要回答</h2>
+<ul>
+<li>新建 feature flag 的 URL helper 在哪里？</li>
+<li><code>/feature_flags/templates</code> 是新产品目录里的 scene，还是旧前端 scene？</li>
+<li><code>Feature flags</code> 在产品导航树里如何声明？</li>
+</ul></section><section class="chapter" data-source="03-backend-api.md"><h1 id="03-03-backend-api">03. Backend API</h1>
+<p>Feature Flags 后端入口先看两个文件：</p>
+<pre><code>cd /tmp/posthog-source
+sed -n &#x27;1,120p&#x27; products/feature_flags/backend/apps.py
+sed -n &#x27;1,180p&#x27; products/feature_flags/backend/routes.py</code></pre>
+<h2 id="03-django-app">Django app</h2>
+<p><code>FeatureFlagsConfig</code> 的关键配置：</p>
+<pre><code>name = products.feature_flags.backend
+label = feature_flags</code></pre>
+<p><code>ready()</code> 里显式 import：</p>
+<pre><code>activity_logging
+flags_cache
+local_evaluation</code></pre>
+<p>这是为了接上 signal receiver。以前这些副作用可能通过 viewset import 发生，但 lazy API router 后，Celery、Temporal、migrate、shell 等进程未必会 import viewset，所以必须在 app 启动时接线。</p>
+<h2 id="03-api-routes">API routes</h2>
+<p><code>routes.py</code> 注册：</p>
+<pre><code>root:
+  feature_flag -&gt; LegacyFeatureFlagViewSet
+
+projects:
+  feature_flags -&gt; FeatureFlagViewSet
+  scheduled_changes -&gt; ScheduledChangeViewSet
+  flag_value -&gt; FlagValueViewSet
+
+organizations:
+  feature_flags -&gt; OrganizationFeatureFlagView</code></pre>
+<h2 id="03-厚-api-层">厚 API 层</h2>
+<p>核心文件：</p>
+<pre><code>products/feature_flags/backend/api/feature_flag.py</code></pre>
+<p>快速定位：</p>
+<pre><code>rg &quot;class FeatureFlagSerializer|class FeatureFlagViewSet|def create\\(|def list\\(|@action&quot; \
+  products/feature_flags/backend/api/feature_flag.py -n</code></pre>
+<p>这个文件包含 serializer、viewset、权限、scope、activity log、encrypted payload、bulk 操作、dashboard action 等大量逻辑。</p>
+<h2 id="03-关键结论">关键结论</h2>
+<p>Feature Flags 已经有 product 目录边界，但 API 层还不是理想的 thin presentation。它仍是迁移中的厚 viewset，这是大型系统渐进架构改造的真实状态。</p></section><section class="chapter" data-source="04-model-and-cache.md"><h1 id="04-04-model-and-cache">04. Model And Cache</h1>
+<p>核心 model：</p>
+<pre><code>cd /tmp/posthog-source
+sed -n &#x27;1,220p&#x27; products/feature_flags/backend/models/feature_flag.py</code></pre>
+<h2 id="04-核心字段">核心字段</h2>
+<ul>
+<li><code>key</code>：SDK 使用的 flag key。</li>
+<li><code>filters</code>：JSONField，存 rollout、properties、cohort、payload、variants 等规则。</li>
+<li><code>team</code>：项目/团队归属。</li>
+<li><code>active</code>、<code>deleted</code>：启用和软删除。</li>
+<li><code>version</code>：版本。</li>
+<li><code>is_remote_configuration</code>、<code>has_encrypted_payloads</code>：remote config 和加密 payload。</li>
+<li><code>evaluation_runtime</code>：server/client/all。</li>
+<li><code>bucketing_identifier</code>：distinct_id/device_id。</li>
+<li><code>last_called_at</code>：最近调用时间。</li>
+</ul>
+<h2 id="04-模型侧-redis-cache">模型侧 Redis cache</h2>
+<p>在 <code>models/feature_flag.py</code> 里：</p>
+<pre><code>set_feature_flags_for_team_in_cache(project_id)
+  -&gt; get_feature_flags(project_id)
+  -&gt; serialize_feature_flags(...)
+  -&gt; write_flags_to_cache(&quot;team_feature_flags_&lt;project_id&gt;&quot;, ...)</code></pre>
+<p>这是一条管理面快速读取路径。</p>
+<h2 id="04-feature-flags-service-cache">feature-flags service cache</h2>
+<p>另一个核心文件：</p>
+<pre><code>sed -n &#x27;1020,1125p&#x27; products/feature_flags/backend/flags_cache.py</code></pre>
+<p>这里有多类 signal：</p>
+<ul>
+<li><code>FeatureFlag</code> save/delete 后刷新 cache。</li>
+<li><code>Team</code> 创建时 warm cache。</li>
+<li><code>Team</code> 删除时 clear cache。</li>
+<li><code>FeatureFlagEvaluationContext</code> 变化时刷新。</li>
+<li><code>Cohort</code> 变化时刷新 service cache。</li>
+</ul>
+<h2 id="04-变更传播">变更传播</h2>
+<pre><code>FeatureFlag/Cohort/EvaluationContext change
+  -&gt; transaction.on_commit(...)
+  -&gt; Celery task and/or Kafka invalidation
+  -&gt; update flags cache
+  -&gt; SDK or feature-flags service gets fresh definitions</code></pre>
+<h2 id="04-关键结论">关键结论</h2>
+<p>不要把 Feature Flags 的缓存理解成一个 Redis key。它有管理面读取 cache，也有 service/local evaluation 需要的数据投影和 invalidation 路径。</p></section><section class="chapter" data-source="05-local-evaluation.md"><h1 id="05-05-local-evaluation">05. Local Evaluation</h1>
+<p>local evaluation 的目标：让 SDK 拿到一批可本地判断的 flag definitions，避免每次判断 feature flag 都请求 Django 或数据库。</p>
+<p>核心文件：</p>
+<pre><code>products/feature_flags/backend/local_evaluation.py</code></pre>
+<h2 id="05-先定位函数">先定位函数</h2>
+<pre><code>cd /tmp/posthog-source
+rg &quot;get_flags_response_for_local_evaluation|_get_flags_response_for_local_evaluation_batch|post_save|post_delete&quot; \
+  products/feature_flags/backend/local_evaluation.py -n</code></pre>
+<h2 id="05-关键函数">关键函数</h2>
+<pre><code>get_flags_response_for_local_evaluation(team, include_cohorts)
+_get_flags_response_for_local_evaluation(team, include_cohorts)
+_get_flags_response_for_local_evaluation_batch(teams, include_cohorts)</code></pre>
+<p><code>_get_flags_response_for_local_evaluation_batch</code> 做的事：</p>
+<ul>
+<li>批量加载 team 的 flags。</li>
+<li>排除 encrypted payload flags 和 survey internal flags。</li>
+<li>找出 filters 里引用的 cohort IDs。</li>
+<li>加载 cohort 和 nested cohort dependency。</li>
+<li>加载 group type mappings。</li>
+<li>用 <code>MinimalFeatureFlagSerializer</code> 生成 SDK 可消费的数据。</li>
+<li>可选地把简单 cohort filter 转换成更易本地评估的形式。</li>
+</ul>
+<h2 id="05-数据路径">数据路径</h2>
+<pre><code>Postgres flag config
+  -&gt; local_evaluation.py builds SDK projection
+  -&gt; cache / hypercache
+  -&gt; SDK downloads definitions
+  -&gt; SDK evaluates locally</code></pre>
+<h2 id="05-关键结论">关键结论</h2>
+<p>管理 UI 需要的是可编辑、可展示的完整 flag 数据；SDK local evaluation 需要的是紧凑、稳定、可快速判断的数据投影。它们不是同一种数据形态。</p></section><section class="chapter" data-source="06-tests-and-exercises.md"><h1 id="06-06-tests-and-exercises">06. Tests And Exercises</h1>
+<p>测试不要从第一行读到最后一行。Feature Flags 测试很多，按主题搜。</p>
+<h2 id="06-测试入口">测试入口</h2>
+<pre><code>cd /tmp/posthog-source
+find products/feature_flags/backend/test -maxdepth 1 -type f | sort
+find products/feature_flags/backend/api/test -maxdepth 1 -type f | sort | head</code></pre>
+<h2 id="06-推荐先读">推荐先读</h2>
+<ul>
+<li><code>products/feature_flags/backend/test/test_local_evaluation.py</code></li>
+<li><code>products/feature_flags/backend/test/test_flags_cache.py</code></li>
+<li><code>products/feature_flags/backend/test/test_flags_cache_messages.py</code></li>
+<li><code>products/feature_flags/backend/test/test_feature_flag_manager.py</code></li>
+<li><code>products/feature_flags/backend/api/test/test_feature_flag.py</code></li>
+</ul>
+<h2 id="06-搜具体场景">搜具体场景</h2>
+<pre><code>rg &quot;encrypted|cohort|payload|local evaluation|bulk|version|delete|cache&quot; \
+  products/feature_flags/backend/api/test/test_feature_flag.py -n</code></pre>
+<h2 id="06-练习-1-画-api-路径">练习 1：画 API 路径</h2>
+<p>写出：</p>
+<pre><code>routes.py
+  -&gt; FeatureFlagViewSet
+  -&gt; FeatureFlagSerializer
+  -&gt; FeatureFlag model
+  -&gt; Postgres</code></pre>
+<p>补充每一步对应的真实文件。</p>
+<h2 id="06-练习-2-画缓存路径">练习 2：画缓存路径</h2>
+<p>写出：</p>
+<pre><code>FeatureFlag save/delete
+  -&gt; signal
+  -&gt; transaction.on_commit
+  -&gt; Redis/Celery/Kafka
+  -&gt; service/local evaluation cache</code></pre>
+<p>说明哪些文件负责 signal，哪些文件负责 cache 更新。</p>
+<h2 id="06-练习-3-判断迁移状态">练习 3：判断迁移状态</h2>
+<p>回答：</p>
+<ul>
+<li>哪些部分已经符合 product vertical slice？</li>
+<li>哪些部分还不是 thin presentation？</li>
+<li>当前代码有没有 facade + contract？</li>
+<li>这个产品为什么适合观察大型项目迁移？</li>
+</ul>
+<h2 id="06-完成标准">完成标准</h2>
+<p>你能不用看笔记说清楚这三件事，就可以进入下一个主题：</p>
+<ul>
+<li>Feature Flags 的 frontend/backend 入口。</li>
+<li>Feature Flags 的 model/cache/local evaluation 路径。</li>
+<li>Feature Flags 在 PostHog 架构迁移中的位置。</li>
+</ul></section>
+  </main>
+</body>
+</html>

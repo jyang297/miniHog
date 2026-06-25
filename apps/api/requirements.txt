@@ -1,0 +1,5 @@
+aiokafka==0.10.0
+clickhouse-connect==0.7.19
+fastapi==0.111.0
+pydantic-settings==2.3.4
+uvicorn[standard]==0.30.1

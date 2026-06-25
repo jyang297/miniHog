@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PostHog Learning Notes 01-05</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f4ee;
+      --paper: #fffdf8;
+      --ink: #24211d;
+      --muted: #6f675e;
+      --line: #ded5c9;
+      --accent: #0f766e;
+      --code-bg: #efe9df;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", sans-serif;
+      font-size: 18px;
+      line-height: 1.68;
+    }
+    .page {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 32px 22px 80px;
+    }
+    header {
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 28px;
+      padding-bottom: 24px;
+    }
+    .eyebrow {
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 0;
+      margin: 0 0 8px;
+    }
+    h1, h2, h3 {
+      line-height: 1.24;
+      letter-spacing: 0;
+    }
+    h1 {
+      font-size: 2.2rem;
+      margin: 0 0 12px;
+    }
+    h2 {
+      border-top: 1px solid var(--line);
+      font-size: 1.55rem;
+      margin-top: 42px;
+      padding-top: 26px;
+    }
+    h3 {
+      font-size: 1.2rem;
+      margin-top: 28px;
+    }
+    p, li {
+      color: var(--ink);
+    }
+    .intro {
+      color: var(--muted);
+      max-width: 760px;
+    }
+    .callout {
+      background: #e8f4f1;
+      border: 1px solid #b7d8d0;
+      border-radius: 8px;
+      color: #17443d;
+      margin: 20px 0 0;
+      padding: 14px 16px;
+    }
+    nav {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin: 24px 0 34px;
+      padding: 18px 20px;
+    }
+    nav h2 {
+      border: 0;
+      font-size: 1.1rem;
+      margin: 0 0 10px;
+      padding: 0;
+    }
+    nav ul {
+      columns: 2;
+      margin: 0;
+      padding-left: 20px;
+    }
+    nav li {
+      break-inside: avoid;
+      margin: 4px 0;
+    }
+    nav .level-1 {
+      font-weight: 700;
+    }
+    nav .level-2 {
+      color: var(--muted);
+    }
+    .chapter {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      margin: 24px 0;
+      padding: 28px;
+    }
+    .chapter h1:first-child {
+      margin-top: 0;
+    }
+    a {
+      color: var(--accent);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+    code {
+      background: var(--code-bg);
+      border-radius: 5px;
+      font-size: 0.92em;
+      padding: 0.12em 0.32em;
+    }
+    pre {
+      background: #24211d;
+      border-radius: 8px;
+      color: #fff8eb;
+      overflow-x: auto;
+      padding: 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      border-collapse: collapse;
+      min-width: 720px;
+      width: 100%;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #eee6db;
+    }
+    .task input {
+      transform: scale(1.1);
+      margin-right: 8px;
+    }
+    @media (max-width: 700px) {
+      body { font-size: 17px; }
+      .page { padding: 20px 14px 64px; }
+      .chapter { padding: 20px 16px; }
+      nav ul { columns: 1; }
+      h1 { font-size: 1.8rem; }
+      h2 { font-size: 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">PostHog Design Investigation</p>
+      <h1>PostHog Learning Notes 01-05</h1>
+      <p class="intro">适合 iPad 阅读的单页版本。先读全局地图，再读源码地图、架构原则、学习路线和第一天源码 checklist。</p>
+      <p class="callout">01-05 的定位是入门前置阅读：足够建立地图、术语和第一天源码路径；不够替代源码深读。真正掌握需要从 06 开始按产品切片读真实文件。</p>
+    </header>
+    <nav>
+      <h2>目录</h2>
+      <ul>
+        <li class="level-1"><a href="#01-01-overview">01. Overview</a></li><li class="level-2"><a href="#01-学习目标">学习目标</a></li><li class="level-2"><a href="#01-posthog-是什么">PostHog 是什么</a></li><li class="level-2"><a href="#01-高层架构心智模型">高层架构心智模型</a></li><li class="level-2"><a href="#01-产品设计特点">产品设计特点</a></li><li class="level-2"><a href="#01-工程设计主线">工程设计主线</a></li><li class="level-2"><a href="#01-完成标准">完成标准</a></li><li class="level-1"><a href="#02-02-source-map">02. Source Map</a></li><li class="level-2"><a href="#02-学习目标">学习目标</a></li><li class="level-2"><a href="#02-顶层目录">顶层目录</a></li><li class="level-2"><a href="#02-products-的设计"><code>products/</code> 的设计</a></li><li class="level-2"><a href="#02-典型产品入口">典型产品入口</a></li><li class="level-2"><a href="#02-posthog-中的核心系统"><code>posthog/</code> 中的核心系统</a></li><li class="level-2"><a href="#02-nodejs-中的数据处理"><code>nodejs/</code> 中的数据处理</a></li><li class="level-2"><a href="#02-完成标准">完成标准</a></li><li class="level-1"><a href="#03-03-architecture-principles">03. Architecture Principles</a></li><li class="level-2"><a href="#03-学习目标">学习目标</a></li><li class="level-2"><a href="#03-1-用-product-vertical-slice-管住复杂度">1. 用 product vertical slice 管住复杂度</a></li><li class="level-2"><a href="#03-2-共享代码不是默认归宿">2. 共享代码不是默认归宿</a></li><li class="level-2"><a href="#03-3-facade-contract-控制跨产品依赖">3. Facade + contract 控制跨产品依赖</a></li><li class="level-2"><a href="#03-4-presentation-层必须薄">4. Presentation 层必须薄</a></li><li class="level-2"><a href="#03-5-数据面和控制面分离">5. 数据面和控制面分离</a></li><li class="level-2"><a href="#03-6-为分析查询设计自己的语言层">6. 为分析查询设计自己的语言层</a></li><li class="level-2"><a href="#03-7-monorepo-是组织工具-不只是代码放一起">7. Monorepo 是组织工具，不只是代码放一起</a></li><li class="level-2"><a href="#03-完成标准">完成标准</a></li><li class="level-1"><a href="#04-04-learning-path">04. Learning Path</a></li><li class="level-2"><a href="#04-学习目标">学习目标</a></li><li class="level-2"><a href="#04-第一阶段-建立全局地图">第一阶段：建立全局地图</a></li><li class="level-2"><a href="#04-第二阶段-选一个轻产品读完闭环">第二阶段：选一个轻产品读完闭环</a></li><li class="level-2"><a href="#04-第三阶段-读分析查询路径">第三阶段：读分析查询路径</a></li><li class="level-2"><a href="#04-第四阶段-读事件写入路径">第四阶段：读事件写入路径</a></li><li class="level-2"><a href="#04-第五阶段-读会话回放">第五阶段：读会话回放</a></li><li class="level-2"><a href="#04-第六阶段-提炼可复用设计">第六阶段：提炼可复用设计</a></li><li class="level-2"><a href="#04-推荐实践任务">推荐实践任务</a></li><li class="level-2"><a href="#04-完成标准">完成标准</a></li><li class="level-1"><a href="#05-05-first-day-source-reading">05. First Day Source Reading</a></li><li class="level-2"><a href="#05-学习目标">学习目标</a></li><li class="level-2"><a href="#05-第一遍阅读-checklist">第一遍阅读 checklist</a></li><li class="level-2"><a href="#05-0-先确认你读的是哪个项目">0. 先确认你读的是哪个项目</a></li><li class="level-2"><a href="#05-1-第一小时-只建立目录地图">1. 第一小时：只建立目录地图</a></li><li class="level-2"><a href="#05-2-第二小时-用-feature-flags-建立闭环">2. 第二小时：用 Feature Flags 建立闭环</a></li><li class="level-2"><a href="#05-3-用-rg-追一个功能-不要全局浏览">3. 用 <code>rg</code> 追一个功能，不要全局浏览</a></li><li class="level-2"><a href="#05-4-第三小时-理解新架构还没完全落地">4. 第三小时：理解新架构还没完全落地</a></li><li class="level-2"><a href="#05-5-第一天结束时应该产出的东西">5. 第一天结束时应该产出的东西</a></li><li class="level-2"><a href="#05-6-第二天再读分析查询和-ingestion">6. 第二天再读分析查询和 ingestion</a></li><li class="level-2"><a href="#05-完成标准">完成标准</a></li>
+      </ul>
+    </nav>
+    <section class="chapter" data-source="01-overview.md"><h1 id="01-01-overview">01. Overview</h1>
+<h2 id="01-学习目标">学习目标</h2>
+<p>读完这一篇，你应该能用一张图解释 PostHog 的整体形态：它不是单一 analytics dashboard，而是围绕事件数据构建的多产品平台。</p>
+<p>读的时候重点抓三件事：</p>
+<ul>
+<li>PostHog 的产品范围有多宽。</li>
+<li>控制面和数据面大致怎么分。</li>
+<li>为什么它适合学习大型 SaaS 的渐进式架构演进。</li>
+</ul>
+<h2 id="01-posthog-是什么">PostHog 是什么</h2>
+<p>PostHog 是一个开源的 product OS / developer platform。它把产品分析、Web analytics、session replay、feature flags、experiments、surveys、error tracking、data warehouse、data pipelines、AI observability、workflows 等能力放在同一个平台里。</p>
+<p>从设计学习角度看，它的价值在于：</p>
+<ul>
+<li>它不是单点工具，而是多产品平台。</li>
+<li>它处理高吞吐事件数据，又要支持交互式分析查询。</li>
+<li>它同时服务产品经理、工程师、增长、数据团队。</li>
+<li>它在历史单体和新模块化架构之间做渐进迁移。</li>
+</ul>
+<h2 id="01-高层架构心智模型">高层架构心智模型</h2>
+<pre><code>SDK / Browser / Server events
+        |
+        v
+Capture / ingestion services
+        |
+        v
+Kafka / Redpanda
+        |
+        v
+Node ingestion pipelines / workers
+        |
+        +--&gt; ClickHouse: event, replay, metrics, logs, traces query data
+        |
+        +--&gt; Postgres: product metadata, users, teams, configs
+        |
+        +--&gt; Redis: cache, rate limits, temporary state
+
+React frontend
+        |
+        v
+Django / DRF API
+        |
+        +--&gt; HogQL / query runners
+        +--&gt; product backends
+        +--&gt; Celery / Temporal jobs</code></pre>
+<p>这个模型不是完整部署图，但足够帮助阅读源码：交互式产品功能通常经过 Django/DRF；高吞吐事件写入由 capture/ingestion 服务处理；分析查询落到 HogQL/ClickHouse。</p>
+<h2 id="01-产品设计特点">产品设计特点</h2>
+<p>PostHog 的产品设计是“工具箱整合”，而不是单一 analytics dashboard：</p>
+<ul>
+<li>Analytics 负责回答发生了什么。</li>
+<li>Replay 负责看用户如何操作。</li>
+<li>Feature flags 和 experiments 负责改变产品行为并验证影响。</li>
+<li>Surveys 和 user interviews 负责收集定性反馈。</li>
+<li>Data warehouse/CDP 负责把外部数据拉进来或把数据送出去。</li>
+<li>AI observability、logs、tracing、error tracking 扩展到工程可观测性。</li>
+</ul>
+<p>它的产品优势来自数据闭环：同一个用户、事件、会话、实验、错误、反馈可以互相引用。</p>
+<h2 id="01-工程设计主线">工程设计主线</h2>
+<p>源码显示 PostHog 正在从历史单体转向 product vertical slice：</p>
+<ul>
+<li>老核心仍在 <code>posthog/</code>。</li>
+<li>企业功能和迁移中功能在 <code>ee/</code>。</li>
+<li>新产品边界在 <code>products/</code>。</li>
+<li>独立服务在 <code>services/</code>。</li>
+<li>Node 事件处理在 <code>nodejs/</code>。</li>
+<li>通用但待治理代码在 <code>common/</code>。</li>
+</ul>
+<p>这是一种现实的大型系统演进方式：不是重写，而是在旧系统旁边建立更强的边界，然后逐步搬迁。</p>
+<h2 id="01-完成标准">完成标准</h2>
+<p>合上笔记后，你应该能回答：</p>
+<ul>
+<li>PostHog 主要包含哪些产品能力？</li>
+<li>Django/DRF、Node ingestion、ClickHouse、Postgres、Redis 分别大概负责什么？</li>
+<li>为什么 PostHog 不是简单的 monolith，也不是彻底拆散的 microservices？</li>
+</ul></section><section class="chapter" data-source="02-source-map.md"><h1 id="02-02-source-map">02. Source Map</h1>
+<h2 id="02-学习目标">学习目标</h2>
+<p>这一篇是源码地图。目标不是记住所有目录，而是建立“看到路径就知道大概属于哪条系统线”的能力。</p>
+<p>读的时候重点抓三组边界：</p>
+<ul>
+<li><code>posthog/</code>、<code>products/</code>、<code>frontend/</code> 的历史和迁移关系。</li>
+<li><code>nodejs/</code>、<code>services/</code>、<code>docker/</code> 和数据/基础设施路径。</li>
+<li><code>common/</code>、<code>packages/</code>、<code>tools/</code> 的不同治理含义。</li>
+</ul>
+<p>以下基于当前 <code>PostHog/posthog</code> 仓库的顶层结构。</p>
+<h2 id="02-顶层目录">顶层目录</h2>
+<div class="table-wrap"><table><thead><tr><th>Path</th><th>作用</th><th>学习重点</th></tr></thead><tbody><tr><td><code>posthog/</code></td><td>历史 Django monolith 核心</td><td>API、models、queries、HogQL、ClickHouse、settings</td></tr><tr><td><code>products/</code></td><td>新的产品切片架构</td><td>每个产品自带 backend/frontend/manifest/tests</td></tr><tr><td><code>frontend/</code></td><td>旧前端核心和共享前端能力</td><td>layout、legacy scenes、lemon-ui、query UI</td></tr><tr><td><code>nodejs/</code></td><td>Node 服务和 ingestion pipeline</td><td>capture、analytics ingestion、replay、logs、metrics</td></tr><tr><td><code>services/</code></td><td>不归属单一产品的独立服务</td><td>MCP、LLM gateway、OAuth proxy、Stripe app</td></tr><tr><td><code>ee/</code></td><td>Enterprise Edition 代码</td><td>商业功能与开源边界</td></tr><tr><td><code>common/</code></td><td>共享代码临时区</td><td>HogQL parser、ingestion shared code 等</td></tr><tr><td><code>packages/</code></td><td>真正可复用包</td><td>例如 Quill 设计系统/组件包</td></tr><tr><td><code>tools/</code></td><td>开发者工具</td><td>hogli CLI、生成器、CI 工具</td></tr><tr><td><code>docker/</code></td><td>本地和部署基础设施</td><td>ClickHouse、Postgres、Temporal 等配置</td></tr></tbody></table></div>
+<h2 id="02-products-的设计"><code>products/</code> 的设计</h2>
+<p>PostHog 明确把每个产品当成 vertical slice：</p>
+<pre><code>products/&lt;product&gt;/
+  manifest.tsx
+  package.json
+  backend/
+    apps.py
+    models.py
+    logic.py
+    routes.py
+    facade/
+    presentation/
+    tasks/
+    tests/
+  frontend/
+    components/
+    scenes/
+    hooks/
+    logics/
+  mcp/
+  skills/
+  services/
+  packages/</code></pre>
+<p>关键设计点：</p>
+<ul>
+<li><code>manifest.tsx</code> 声明产品入口、路由、scene、导航等。</li>
+<li><code>backend/</code> 是一个真实 Django app。</li>
+<li><code>frontend/</code> 和 backend 放在同一个产品目录内，方便按产品所有权维护。</li>
+<li><code>facade/</code> 是跨产品调用的唯一稳定接口。</li>
+<li><code>presentation/</code> 承担 HTTP/DRF 层，业务逻辑应尽量薄。</li>
+<li><code>tasks/</code> 放 Celery entrypoints。</li>
+</ul>
+<h2 id="02-典型产品入口">典型产品入口</h2>
+<p>当前仓库包含大量 <code>products/*/manifest.tsx</code>，例如：</p>
+<ul>
+<li><code>products/product_analytics/manifest.tsx</code></li>
+<li><code>products/web_analytics/manifest.tsx</code></li>
+<li><code>products/replay/manifest.tsx</code></li>
+<li><code>products/feature_flags/manifest.tsx</code></li>
+<li><code>products/experiments/manifest.tsx</code></li>
+<li><code>products/error_tracking/manifest.tsx</code></li>
+<li><code>products/ai_observability/manifest.tsx</code></li>
+<li><code>products/data_warehouse/manifest.tsx</code></li>
+<li><code>products/cdp/manifest.tsx</code></li>
+</ul>
+<p>阅读产品时，先看 <code>manifest.tsx</code>，再看 <code>frontend/scenes</code>，最后看 <code>backend/routes.py</code>、<code>presentation/views.py</code>、<code>logic.py</code>、<code>facade/api.py</code>。</p>
+<h2 id="02-posthog-中的核心系统"><code>posthog/</code> 中的核心系统</h2>
+<div class="table-wrap"><table><thead><tr><th>Path</th><th>作用</th></tr></thead><tbody><tr><td><code>posthog/api/</code></td><td>DRF API、routing、serializers</td></tr><tr><td><code>posthog/models/</code></td><td>核心 Django models</td></tr><tr><td><code>posthog/queries/</code></td><td>旧查询系统</td></tr><tr><td><code>posthog/hogql/</code></td><td>HogQL 解析、AST、编译、打印到 ClickHouse/Postgres/DuckDB 等</td></tr><tr><td><code>posthog/hogql_queries/</code></td><td>新式 HogQL query runners</td></tr><tr><td><code>posthog/clickhouse/</code></td><td>ClickHouse schema、migrations、client、preaggregation</td></tr><tr><td><code>posthog/session_recordings/</code></td><td>会话回放相关查询、模型、存储逻辑</td></tr><tr><td><code>posthog/temporal/</code></td><td>Temporal workflows</td></tr><tr><td><code>posthog/warehouse/</code></td><td>数据仓库能力</td></tr></tbody></table></div>
+<h2 id="02-nodejs-中的数据处理"><code>nodejs/</code> 中的数据处理</h2>
+<p><code>nodejs/src/ingestion</code> 是研究事件系统的重点：</p>
+<ul>
+<li><code>analytics/</code>：产品分析事件处理</li>
+<li><code>session-recording/</code> 和 <code>session-replay/</code>：回放数据处理</li>
+<li><code>error-tracking/</code>：错误事件处理</li>
+<li><code>logs-ingestion/</code>、<code>metrics-ingestion/</code>：可观测性数据</li>
+<li><code>common/steps</code>、<code>common/subpipelines</code>：pipeline 组合单元</li>
+<li><code>common/outputs</code>：写出到下游系统</li>
+</ul>
+<p>这说明 PostHog 没有把所有高吞吐写入都塞进 Django。Django 更像产品 API 和控制面，Node ingestion 更像数据面。</p>
+<h2 id="02-完成标准">完成标准</h2>
+<p>合上笔记后，你应该能回答：</p>
+<ul>
+<li>如果要找 Django API，先看哪里？</li>
+<li>如果要找新产品边界，先看哪里？</li>
+<li>如果要找事件 ingestion，先看哪里？</li>
+<li>为什么 <code>common/</code> 不是一个推荐的新共享层？</li>
+</ul></section><section class="chapter" data-source="03-architecture-principles.md"><h1 id="03-03-architecture-principles">03. Architecture Principles</h1>
+<h2 id="03-学习目标">学习目标</h2>
+<p>这一篇提炼 PostHog 最值得借鉴的架构原则。目标不是背术语，而是理解这些原则解决了什么实际问题。</p>
+<p>读的时候把每条原则都翻译成一个工程问题：</p>
+<ul>
+<li>复杂产品怎么分边界？</li>
+<li>共享代码怎么避免变成第二个单体？</li>
+<li>跨产品调用怎么防止 ORM/model 泄漏？</li>
+<li>高吞吐事件路径为什么不该压在普通 API 上？</li>
+</ul>
+<h2 id="03-1-用-product-vertical-slice-管住复杂度">1. 用 product vertical slice 管住复杂度</h2>
+<p>PostHog 的新方向是“一产品一边界”：</p>
+<ul>
+<li>backend、frontend、manifest、测试、可选服务放在一起。</li>
+<li>CODEOWNERS、CI、lint、测试过滤都能围绕路径边界工作。</li>
+<li>产品团队可以在自己的目录内快速迭代。</li>
+</ul>
+<p>这是大型 SaaS 平台很值得借鉴的结构。相比按技术层拆成 <code>controllers/ services/ components/</code>，vertical slice 更利于产品演进。</p>
+<h2 id="03-2-共享代码不是默认归宿">2. 共享代码不是默认归宿</h2>
+<p>PostHog 的 <code>common/</code> 文档把它定义成 holding pen，也就是临时债务池。核心判断：</p>
+<ul>
+<li>能归属某个产品，就放到产品下。</li>
+<li>只有真的被多个产品使用，才提升到 <code>packages/</code>。</li>
+<li>不要为了“未来可能复用”提前抽共享包。</li>
+</ul>
+<p>这是一条很实用的原则：共享层越早抽，越容易变成没有所有权的第二个单体。</p>
+<h2 id="03-3-facade-contract-控制跨产品依赖">3. Facade + contract 控制跨产品依赖</h2>
+<p>产品之间不应该直接 import 对方内部 models 或 logic。目标结构是：</p>
+<pre><code>products/a/backend/internal code
+        |
+        v
+products/a/backend/facade/api.py
+        |
+        v
+frozen dataclass contracts
+        |
+        v
+products/b</code></pre>
+<p>设计收益：</p>
+<ul>
+<li>ORM 模型不会跨边界泄漏。</li>
+<li>内部结构可重构。</li>
+<li>contract 文件变化可以作为选择性测试依据。</li>
+<li>依赖图可以被工具检查。</li>
+</ul>
+<h2 id="03-4-presentation-层必须薄">4. Presentation 层必须薄</h2>
+<p>PostHog 的架构文档强调：仅靠“没有 Python import”不足以证明隔离安全。Django tests 可以通过 URL 调用 view，完全绕过 import graph。</p>
+<p>所以 view/serializer 层要薄：</p>
+<ul>
+<li>HTTP 输入校验在 presentation。</li>
+<li>业务行为在 facade/logic。</li>
+<li>产品自己的行为测试留在产品目录。</li>
+</ul>
+<p>这点很关键：边界不是只靠文件夹，而是靠调用方式和测试策略共同维护。</p>
+<h2 id="03-5-数据面和控制面分离">5. 数据面和控制面分离</h2>
+<p>PostHog 的系统天然有两条路径：</p>
+<ul>
+<li>控制面：Django/DRF 管产品配置、用户、组织、dashboard、API。</li>
+<li>数据面：capture、Kafka、Node ingestion、ClickHouse 管高吞吐事件写入和分析。</li>
+</ul>
+<p>这种拆分避免 Django 成为所有流量瓶颈，也让事件处理 pipeline 能独立扩展。</p>
+<h2 id="03-6-为分析查询设计自己的语言层">6. 为分析查询设计自己的语言层</h2>
+<p>HogQL 是 PostHog 很值得学习的部分。它不是简单把 SQL 暴露给用户，而是建立了一层面向产品分析的查询语言和 AST/编译系统：</p>
+<ul>
+<li>支持产品语义，如 events、persons、properties、cohorts。</li>
+<li>可编译/打印到不同 SQL 方言或执行环境。</li>
+<li>可以做权限、属性解析、函数映射、自动补全、查询限制。</li>
+</ul>
+<p>这类系统适合有复杂分析语义的产品。普通 SaaS 不一定需要自研查询语言，但可以学习“不要把底层数据库模型直接暴露给用户”的思路。</p>
+<h2 id="03-7-monorepo-是组织工具-不只是代码放一起">7. Monorepo 是组织工具，不只是代码放一起</h2>
+<p>PostHog 的 monorepo 配合：</p>
+<ul>
+<li>pnpm workspace / Turbo</li>
+<li>Python import boundary 工具 tach</li>
+<li>product manifest build</li>
+<li>OpenAPI/type generation</li>
+<li>hogli 开发者 CLI</li>
+<li>Docker compose 本地能力地图</li>
+</ul>
+<p>重点是让产品边界、构建、测试、生成物和开发体验统一工作。</p>
+<h2 id="03-完成标准">完成标准</h2>
+<p>合上笔记后，你应该能回答：</p>
+<ul>
+<li>vertical slice 和按技术层分目录有什么区别？</li>
+<li>facade + frozen dataclass contract 解决什么问题？</li>
+<li>为什么 thin presentation 对选择性测试很重要？</li>
+<li>数据面和控制面分离给 PostHog 带来什么好处？</li>
+</ul></section><section class="chapter" data-source="04-learning-path.md"><h1 id="04-04-learning-path">04. Learning Path</h1>
+<h2 id="04-学习目标">学习目标</h2>
+<p>这一篇不是源码解释，而是阅读顺序。目标是避免一上来陷入全仓库搜索，把学习拆成可以完成的阶段。</p>
+<p>读的时候只需要记住一条主线：</p>
+<pre><code>全局地图 -&gt; 轻产品闭环 -&gt; 查询路径 -&gt; 写入路径 -&gt; replay -&gt; 复用设计</code></pre>
+<h2 id="04-第一阶段-建立全局地图">第一阶段：建立全局地图</h2>
+<p>先读：</p>
+<ul>
+<li><code>README.md</code></li>
+<li><code>docs/internal/monorepo-layout.md</code></li>
+<li><code>products/README.md</code></li>
+<li><code>products/architecture.md</code></li>
+<li><code>docker-compose.base.yml</code></li>
+</ul>
+<p>目标：</p>
+<ul>
+<li>理解 monorepo 为什么这样分层。</li>
+<li>理解 <code>posthog/</code> 和 <code>products/</code> 的历史关系。</li>
+<li>理解本地部署里有哪些基础设施：Postgres、Redis、ClickHouse、Kafka/Redpanda、proxy、capture、feature-flags 等。</li>
+</ul>
+<h2 id="04-第二阶段-选一个轻产品读完闭环">第二阶段：选一个轻产品读完闭环</h2>
+<p>建议从 <code>feature_flags</code> 开始，而不是 product analytics。Feature Flags 业务复杂度适中，产品路径清晰。</p>
+<p>阅读顺序：</p>
+<ul>
+<li><code>products/feature_flags/manifest.tsx</code></li>
+<li><code>products/feature_flags/frontend/</code></li>
+<li><code>products/feature_flags/backend/apps.py</code></li>
+<li><code>products/feature_flags/backend/routes.py</code></li>
+<li><code>products/feature_flags/backend/presentation/</code></li>
+<li><code>products/feature_flags/backend/logic.py</code></li>
+<li><code>products/feature_flags/backend/facade/</code></li>
+<li><code>products/feature_flags/backend/tests/</code></li>
+</ul>
+<p>关注问题：</p>
+<ul>
+<li>URL 和 scene 如何绑定？</li>
+<li>前端状态管理放在哪里？</li>
+<li>API view 是否薄？</li>
+<li>业务规则在哪一层？</li>
+<li>是否有 facade contract？</li>
+</ul>
+<h2 id="04-第三阶段-读分析查询路径">第三阶段：读分析查询路径</h2>
+<p>再读 product analytics / insights：</p>
+<ul>
+<li><code>products/product_analytics/</code></li>
+<li><code>frontend/src/queries/</code></li>
+<li><code>posthog/hogql/</code></li>
+<li><code>posthog/hogql_queries/</code></li>
+<li><code>posthog/clickhouse/</code></li>
+</ul>
+<p>关注问题：</p>
+<ul>
+<li>用户在 UI 里配置的 insight 如何变成 query object？</li>
+<li>query object 如何转成 HogQL / SQL？</li>
+<li>权限、属性、cohort、person join 如何处理？</li>
+<li>ClickHouse 表结构如何服务分析查询？</li>
+</ul>
+<h2 id="04-第四阶段-读事件写入路径">第四阶段：读事件写入路径</h2>
+<p>读 <code>nodejs/src/ingestion</code>：</p>
+<ul>
+<li><code>analytics/</code></li>
+<li><code>common/ingestion-consumer.ts</code></li>
+<li><code>common/steps/</code></li>
+<li><code>common/outputs/</code></li>
+<li><code>api/kafka-message-converter.ts</code></li>
+</ul>
+<p>结合 <code>docker-compose.base.yml</code> 里的 proxy/capture/Kafka/ClickHouse 服务看。</p>
+<p>关注问题：</p>
+<ul>
+<li>capture 请求如何进入 Kafka？</li>
+<li>consumer 如何按 event type 进入不同 subpipeline？</li>
+<li>哪些步骤负责过滤、person/group 写入、限流、warning、输出？</li>
+<li>为什么这部分不用 Django？</li>
+</ul>
+<h2 id="04-第五阶段-读会话回放">第五阶段：读会话回放</h2>
+<p>读：</p>
+<ul>
+<li><code>products/replay/</code></li>
+<li><code>posthog/session_recordings/</code></li>
+<li><code>nodejs/src/session-recording</code></li>
+<li><code>nodejs/src/session-replay</code></li>
+</ul>
+<p>关注问题：</p>
+<ul>
+<li>replay 数据和普通 event 数据有什么不同？</li>
+<li>如何存储大体积录制数据？</li>
+<li>UI 如何把 session timeline、events、录制片段关联起来？</li>
+</ul>
+<h2 id="04-第六阶段-提炼可复用设计">第六阶段：提炼可复用设计</h2>
+<p>你可以把 PostHog 的设计迁移成自己的项目原则：</p>
+<ul>
+<li>产品目录按 vertical slice 划分。</li>
+<li>后端分 <code>models / logic / facade / presentation / tasks / tests</code>。</li>
+<li>不让 ORM model 跨模块边界。</li>
+<li>对外只暴露 DTO/contract。</li>
+<li>共享包必须有真实多个消费者。</li>
+<li>高吞吐数据路径独立于控制面 API。</li>
+<li>查询层不要直接暴露数据库细节。</li>
+<li>本地开发工具和目录边界一起设计。</li>
+</ul>
+<h2 id="04-推荐实践任务">推荐实践任务</h2>
+<ul>
+<li>画一张 <code>capture -&gt; Kafka -&gt; ingestion -&gt; ClickHouse -&gt; HogQL -&gt; insight UI</code> 数据流图。</li>
+<li>选 <code>feature_flags</code>，写出它的 frontend/backend 路由闭环。</li>
+<li>找一个 <code>products/*/backend/facade</code>，分析 contract 如何避免模型泄漏。</li>
+<li>对比 <code>posthog/models</code> 旧模型和 <code>products/*/backend/models.py</code> 新模型，理解迁移策略。</li>
+<li>总结一个你自己的 SaaS 项目目录模板。</li>
+</ul>
+<h2 id="04-完成标准">完成标准</h2>
+<p>合上笔记后，你应该有自己的阅读计划：</p>
+<ul>
+<li>第一轮先读哪个产品。</li>
+<li>什么时候进入 HogQL / ClickHouse。</li>
+<li>什么时候进入 Node ingestion。</li>
+<li>每个阶段准备产出什么图或短笔记。</li>
+</ul></section><section class="chapter" data-source="05-first-day-source-reading.md"><h1 id="05-05-first-day-source-reading">05. First Day Source Reading</h1>
+<p>这份笔记用于第一次打开 <code>/tmp/posthog-source</code> 时快速进入状态。目标不是读完 PostHog，而是用一个小产品切片建立“路由 -&gt; UI -&gt; API -&gt; model/test”的闭环。</p>
+<h2 id="05-学习目标">学习目标</h2>
+<p>这一篇是第一天 checklist。你不需要读完整个仓库，只需要完成一个闭环：</p>
+<pre><code>Feature Flags manifest
+  -&gt; frontend route / URL helper
+  -&gt; backend routes.py
+  -&gt; FeatureFlagViewSet
+  -&gt; FeatureFlag model / cache / tests</code></pre>
+<h2 id="05-第一遍阅读-checklist">第一遍阅读 checklist</h2>
+<ul>
+<li class="task"><input type="checkbox" disabled> 确认 <code>/tmp/posthog-source</code> 是 PostHog 源码。</li>
+<li class="task"><input type="checkbox" disabled> 读完 monorepo 和 products 架构文档。</li>
+<li class="task"><input type="checkbox" disabled> 找到 <code>products/feature_flags/manifest.tsx</code>。</li>
+<li class="task"><input type="checkbox" disabled> 找到 <code>products/feature_flags/backend/routes.py</code>。</li>
+<li class="task"><input type="checkbox" disabled> 找到 <code>FeatureFlagViewSet</code>。</li>
+<li class="task"><input type="checkbox" disabled> 找到 <code>FeatureFlag</code> model。</li>
+<li class="task"><input type="checkbox" disabled> 用 <code>rg</code> 追一次 UI 或 API 路径。</li>
+<li class="task"><input type="checkbox" disabled> 写出三段自己的闭环总结。</li>
+</ul>
+<h2 id="05-0-先确认你读的是哪个项目">0. 先确认你读的是哪个项目</h2>
+<p>用户常把它写成 posthoc，但仓库名是 PostHog：</p>
+<pre><code>cd /tmp/posthog-source
+git remote -v</code></pre>
+<p>如果本地没有源码，可以浅克隆：</p>
+<pre><code>git clone --depth 1 https://github.com/PostHog/posthog.git /tmp/posthog-source</code></pre>
+<h2 id="05-1-第一小时-只建立目录地图">1. 第一小时：只建立目录地图</h2>
+<p>先不要从 <code>manage.py</code> 或 <code>package.json</code> 开始硬读。PostHog 是 monorepo，入口很多，先看这些文档：</p>
+<pre><code>cd /tmp/posthog-source
+sed -n &#x27;1,220p&#x27; docs/internal/monorepo-layout.md
+sed -n &#x27;1,260p&#x27; products/README.md
+sed -n &#x27;1,260p&#x27; products/architecture.md</code></pre>
+<p>读完后只记住几条边界：</p>
+<ul>
+<li><code>posthog/</code> 是历史 Django monolith 和大量核心系统。</li>
+<li><code>products/</code> 是新 product vertical slice。</li>
+<li><code>frontend/</code> 仍承载大量旧前端和共享前端能力。</li>
+<li><code>nodejs/</code> 是高吞吐事件 ingestion 和数据处理路径。</li>
+<li><code>common/</code> 是 holding pen，不是推荐的新共享层。</li>
+</ul>
+<h2 id="05-2-第二小时-用-feature-flags-建立闭环">2. 第二小时：用 Feature Flags 建立闭环</h2>
+<p>Feature Flags 比 product analytics 小，但足够覆盖 UI、API、models、cache、SDK evaluation 等真实复杂度。先看文件清单：</p>
+<pre><code>find products/feature_flags -maxdepth 3 -type f | sort | head -120</code></pre>
+<p>推荐阅读顺序：</p>
+<ul>
+<li><code>products/feature_flags/manifest.tsx</code></li>
+<li><code>products/feature_flags/backend/routes.py</code></li>
+<li><code>products/feature_flags/backend/api/feature_flag.py</code></li>
+<li><code>products/feature_flags/backend/models/feature_flag.py</code></li>
+<li><code>products/feature_flags/backend/local_evaluation.py</code></li>
+<li><code>products/feature_flags/backend/flags_cache.py</code></li>
+<li><code>products/feature_flags/backend/test/</code></li>
+</ul>
+<p>读的时候回答这些问题：</p>
+<ul>
+<li><code>manifest.tsx</code> 暴露了哪些 scene、route、URL helper 和 product tree item？</li>
+<li><code>routes.py</code> 把哪些 viewset 注册到了 project / organization / root router？</li>
+<li><code>FeatureFlagViewSet</code> 里哪些逻辑属于 HTTP presentation，哪些其实是业务规则？</li>
+<li><code>FeatureFlag</code> model 里哪些字段直接服务 flag evaluation？</li>
+<li>flag 变更后如何进入缓存，SDK evaluation 如何避免每次查数据库？</li>
+<li>测试是围绕 model、cache、local evaluation、API 还是端到端行为组织？</li>
+</ul>
+<h2 id="05-3-用-rg-追一个功能-不要全局浏览">3. 用 <code>rg</code> 追一个功能，不要全局浏览</h2>
+<p>从一个关键词开始追，比按目录顺序读更有效。例如追 feature flag 新建入口：</p>
+<pre><code>rg &quot;featureFlagNew|/feature_flags/new|FeatureFlag&quot; products/feature_flags frontend/src -n</code></pre>
+<p>追 API 路由：</p>
+<pre><code>rg &quot;register_routes|FeatureFlagViewSet|project_feature_flags&quot; products/feature_flags posthog/api -n</code></pre>
+<p>追模型写入和缓存刷新：</p>
+<pre><code>rg &quot;set_feature_flags_for_team_in_cache|flags_cache|post_save|post_delete&quot; products/feature_flags posthog -n</code></pre>
+<p>追 SDK 本地评估：</p>
+<pre><code>rg &quot;local_evaluation|_get_flag_properties_from_filters|get_flags&quot; products/feature_flags posthog nodejs/src -n</code></pre>
+<p>读源码时每次只追一个问题。PostHog 的仓库太大，泛读会很快失焦。</p>
+<h2 id="05-4-第三小时-理解新架构还没完全落地">4. 第三小时：理解新架构还没完全落地</h2>
+<p><code>products/architecture.md</code> 描述的是目标架构：<code>backend/facade/contracts.py</code>、薄 presentation、选择性测试、tach import boundary。</p>
+<p>但 <code>products/feature_flags</code> 仍能看到迁移中的现实状态：</p>
+<ul>
+<li>backend 代码已经在 product 目录下。</li>
+<li>model 放在 <code>products/feature_flags/backend/models/</code>。</li>
+<li>API 层仍然很厚，<code>backend/api/feature_flag.py</code> 集中了大量 serializer、permission、activity log、scope、query、mutation 逻辑。</li>
+<li>它还会 import 其他产品的 models，例如 cohorts、experiments、dashboards、surveys。</li>
+</ul>
+<p>这正是学习价值：大型开源项目通常不是“架构文档里的理想形态”，而是理想形态和历史包袱并存。读的时候要区分：</p>
+<ul>
+<li>目标原则：facade、contract、薄 presentation、product boundary。</li>
+<li>当前实现：许多产品还在迁移中，边界并不总是干净。</li>
+</ul>
+<h2 id="05-5-第一天结束时应该产出的东西">5. 第一天结束时应该产出的东西</h2>
+<p>不要以“读了多少文件”衡量进度。第一天最好产出三张小图或三段文字：</p>
+<ul>
+<li>Feature Flags 的前端入口图：</li>
+</ul>
+<p><code>manifest.tsx -&gt; route -&gt; scene/url helper -&gt; legacy frontend scene</code></p>
+<ul>
+<li>Feature Flags 的后端 API 图：</li>
+</ul>
+<p><code>routes.py -&gt; FeatureFlagViewSet -&gt; serializer/action -&gt; model/cache/activity log</code></p>
+<ul>
+<li>Feature Flags 的数据路径假设：</li>
+</ul>
+<p><code>flag config in Postgres -&gt; cache projection in Redis -&gt; SDK/local evaluation -&gt; event analytics</code></p>
+<p>如果这三段能说清楚，再进入 product analytics、HogQL、ClickHouse、Node ingestion。</p>
+<h2 id="05-6-第二天再读分析查询和-ingestion">6. 第二天再读分析查询和 ingestion</h2>
+<p>完成 Feature Flags 后，再转向两条更难的路径。</p>
+<p>分析查询：</p>
+<pre><code>rg &quot;HogQL|QueryRunner|ClickHouse&quot; posthog/hogql posthog/hogql_queries frontend/src/queries -n</code></pre>
+<p>事件写入：</p>
+<pre><code>find nodejs/src/ingestion -maxdepth 3 -type f | sort | head -160
+rg &quot;IngestionConsumer|subpipeline|ClickHouse|Kafka&quot; nodejs/src/ingestion -n</code></pre>
+<p>这里建议先画数据流，不要急着改代码：</p>
+<pre><code>SDK/capture
+  -&gt; Kafka/Redpanda
+  -&gt; nodejs ingestion consumer
+  -&gt; ClickHouse/Postgres/Redis
+  -&gt; HogQL query runner
+  -&gt; insight UI</code></pre>
+<h2 id="05-完成标准">完成标准</h2>
+<p>第一天结束时，不要求读懂所有细节。只要能说清楚下面三条就够：</p>
+<ul>
+<li>Feature Flags 的 frontend 入口如何连到产品导航和 route。</li>
+<li>Feature Flags 的 backend API 如何从 <code>routes.py</code> 进入 viewset。</li>
+<li>Feature Flags 的 flag config 如何从 Postgres 走向 cache / local evaluation。</li>
+</ul></section>
+  </main>
+</body>
+</html>

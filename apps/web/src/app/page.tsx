@@ -1,0 +1,5 @@
+import { AnalyticsSlice } from "../products/analytics/AnalyticsSlice";
+
+export default function Home() {
+  return <AnalyticsSlice />;
+}
